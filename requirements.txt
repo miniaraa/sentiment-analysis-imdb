@@ -1,5 +1,4 @@
-
-gradio
-joblib
+streamlit
 scikit-learn
+joblib
 pandas

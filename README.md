@@ -1,1 +1,1 @@
-# sentiment-analysis-imdb
+# Smart_CV_Analyzer

@@ -1,44 +1,148 @@
 import streamlit as st
-import joblib
 
-from utils import clean_text
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
 
-model = joblib.load("sentiment_model.joblib")
+import re
 
 st.set_page_config(
-    page_title="Sentiment Analysis",
-    page_icon="🎬"
+    page_title="Smart CV Analyzer",
+    page_icon="📄"
 )
 
-st.title("🎬 Sentiment Analysis")
+st.title("📄 Smart CV Analyzer")
 
 st.write(
-    "Enter a movie review and the model will predict whether it is Positive or Negative."
+    "Analyze a CV against a Job Description using NLP."
 )
 
-text = st.text_area(
-    "Movie Review",
-    height=200
+skills = [
+    "python",
+    "sql",
+    "power bi",
+    "tableau",
+    "excel",
+    "machine learning",
+    "data analysis",
+    "statistics",
+    "deep learning",
+    "spark",
+    "java",
+    "aws",
+    "azure",
+    "tensorflow",
+    "pandas"
+]
+
+def clean_text(text):
+
+    text = text.lower()
+
+    text = re.sub(
+        r'[^a-zA-Z\s]',
+        ' ',
+        text
+    )
+
+    text = re.sub(
+        r'\s+',
+        ' ',
+        text
+    )
+
+    return text
+
+
+def extract_skills(text):
+
+    text = text.lower()
+
+    found = []
+
+    for skill in skills:
+
+        if skill in text:
+            found.append(skill)
+
+    return found
+
+
+cv_text = st.text_area(
+    "Paste CV Here",
+    height=250
+)
+
+job_text = st.text_area(
+    "Paste Job Description Here",
+    height=250
 )
 
 if st.button("Analyze"):
 
-    if text.strip():
+    vectorizer = TfidfVectorizer(
+        stop_words="english"
+    )
 
-        proba = model.predict_proba([text])[0]
+    vectors = vectorizer.fit_transform(
+        [
+            clean_text(cv_text),
+            clean_text(job_text)
+        ]
+    )
 
-        if proba[1] > proba[0]:
-            st.success("Positive Review")
-        else:
-            st.error("Negative Review")
+    score = cosine_similarity(
+        vectors[0],
+        vectors[1]
+    )[0][0]
 
-        st.write(
-            f"Positive probability: {proba[1]*100:.2f}%"
+    cv_skills = extract_skills(
+        cv_text
+    )
+
+    job_skills = extract_skills(
+        job_text
+    )
+
+    matching = list(
+        set(cv_skills)
+        &
+        set(job_skills)
+    )
+
+    missing = list(
+        set(job_skills)
+        -
+        set(cv_skills)
+    )
+
+    st.success(
+        f"Compatibility Score: {round(score*100,2)}%"
+    )
+
+    st.subheader(
+        "Matching Skills"
+    )
+
+    st.write(
+        matching
+    )
+
+    st.subheader(
+        "Missing Skills"
+    )
+
+    st.write(
+        missing
+    )
+
+    if missing:
+
+        st.subheader(
+            "Recommendations"
         )
 
-        st.write(
-            f"Negative probability: {proba[0]*100:.2f}%"
-        )
+        for skill in missing:
 
-    else:
-        st.warning("Please enter a review.")
+            st.write(
+                f"Add {skill} to your CV"
+            )
